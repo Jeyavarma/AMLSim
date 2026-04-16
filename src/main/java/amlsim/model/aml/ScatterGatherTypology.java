@@ -80,7 +80,7 @@ public class ScatterGatherTypology extends AMLTypology {
             }else if(gatherSteps[i] == step) {
                 Account _orig = intermediate.get(i);
 
-                double target = Math.min(_orig.getBalance(), scatterAmount);
+                double target = Math.min(_orig.getBalance(), gatherAmount);
                 TargetedTransactionAmount transactionAmount = new TargetedTransactionAmount(target, random);
                 makeTransaction(step, transactionAmount.doubleValue(), _orig, bene, isSAR, alertID);
             }

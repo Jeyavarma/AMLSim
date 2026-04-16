@@ -256,9 +256,11 @@ class TransactionGenerator:
         self.edge_id = 0  # Edge ID. Formerly Transaction ID
         self.alert_id = 0  # Alert ID from the alert parameter file
         self.alert_groups = dict()  # Alert ID and alert transaction subgraph
-        # TODO: Move the mapping of AML pattern to configuration JSON file
-        self.alert_types = {"fan_out": 1, "fan_in": 2, "cycle": 3, "bipartite": 4, "stack": 5,
-                            "random": 6, "scatter_gather": 7, "gather_scatter": 8}  # Pattern name and model ID
+        # Load AML pattern mapping from configuration JSON file
+        self.alert_types = other_conf.get("alert_types", {
+            "fan_out": 1, "fan_in": 2, "cycle": 3, "bipartite": 4, "stack": 5,
+            "random": 6, "scatter_gather": 7, "gather_scatter": 8, "custom_chain": 9
+        })
 
         self.acct_file = os.path.join(self.input_dir, self.account_file)
 
@@ -499,14 +501,21 @@ class TransactionGenerator:
         logger.info("Generated %d accounts." % self.num_accounts)
 
     def generate_normal_transactions(self):
-        """Generate a base directed graph from degree sequences
-        TODO: Add options to call scale-free generator functions directly instead of loading degree CSV files
-        :return: Directed graph as the base transaction graph (not complete transaction graph)
-        """
-        deg_file = os.path.join(self.input_dir, self.degree_file)
-        in_deg, out_deg = get_degrees(deg_file, self.num_accounts)
-        G = directed_configuration_model(in_deg, out_deg, self.seed)
-        G = nx.DiGraph(G)
+        """Generate a base directed graph from degree sequences or scale-free models."""
+        other_conf = self.conf.get("graph_generator", {})
+        gen_type = other_conf.get("generator_type", "degree_file")
+
+        if gen_type == "scale_free":
+            from generate_scalefree import powerlaw_cluster_generator
+            edge_factor = other_conf.get("edge_factor", 10)
+            logger.info(f"Generating scale-free graph directly (n={self.num_accounts}, m={edge_factor})")
+            G = powerlaw_cluster_generator(self.num_accounts, edge_factor)
+        else:
+            deg_file = os.path.join(self.input_dir, self.degree_file)
+            in_deg, out_deg = get_degrees(deg_file, self.num_accounts)
+            G = directed_configuration_model(in_deg, out_deg, self.seed)
+            G = nx.DiGraph(G)
+        
         self.g = G
 
         logger.info("Add %d base transactions" % self.g.number_of_edges())
@@ -1185,7 +1194,16 @@ class TransactionGenerator:
                 # print(mid_acct, "->", date, "->", bene_acct)
             # print(orig_accts, mid_acct, bene_accts)
 
-        # TODO: Please add user-defined typology implementations here
+        elif typology_name == "custom_chain":
+            # Simple alternating high-low payment chain
+            # Main -> A (High) -> B (Low) -> C (High) ...
+            curr = main_acct
+            for i in range(num_accounts - 1):
+                next_node = members[i+1]
+                amt = max_amount if i % 2 == 0 else min_amount
+                date = start_date + i
+                add_edge(curr, next_node, amt, date)
+                curr = next_node
 
         else:
             logger.warning("Unknown AML typology name: %s" % typology_name)

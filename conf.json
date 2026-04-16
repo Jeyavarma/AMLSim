@@ -36,7 +36,7 @@
     }
   },
   "input": {
-    "directory": "paramFiles/1K",
+    "directory": "AMLSim/paramFiles/10K",
     "schema": "schema.json",
     "accounts": "accounts.csv",
     "alert_patterns": "alertPatterns.csv",
@@ -71,7 +71,20 @@
   "graph_generator": {
     "degree_threshold": 10,
     "high_risk_countries": "",
-    "high_risk_business": ""
+    "high_risk_business": "",
+    "generator_type": "degree_file",
+    "edge_factor": 10,
+    "alert_types": {
+      "fan_out": 1,
+      "fan_in": 2,
+      "cycle": 3,
+      "bipartite": 4,
+      "stack": 5,
+      "random": 6,
+      "scatter_gather": 7,
+      "gather_scatter": 8,
+      "custom_chain": 9
+    }
   },
   "simulator": {
     "compute_diameter": false,

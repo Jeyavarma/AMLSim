@@ -45,7 +45,6 @@ public class StackTypology extends AMLTypology {
         int total_members = alert.getMembers().size();
         int orig_members = total_members / 3;  // First 1/3 accounts are originator accounts
         int mid_members = orig_members;  // Second 1/3 accounts are intermediate accounts
-        int bene_members = total_members - orig_members * 2;  // Rest of accounts are beneficiary accounts
 
 
         for(int i=0; i<orig_members; i++){  // originator accounts --> Intermediate accounts

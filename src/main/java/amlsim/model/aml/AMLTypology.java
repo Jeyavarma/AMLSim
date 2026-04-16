@@ -13,7 +13,6 @@
 package amlsim.model.aml;
 
 import amlsim.AMLSim;
-import amlsim.Account;
 import amlsim.Alert;
 import amlsim.model.AbstractTransactionModel;
 

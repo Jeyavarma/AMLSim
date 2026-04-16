@@ -114,17 +114,18 @@ public class Diameter {
         System.out.println("Load Transaction List");
         String line;
         String[] data;
-        BufferedReader br = new BufferedReader(new FileReader(tx_csv));
-        br.readLine();
-        while((line = br.readLine()) != null){
-            data = line.split(",");
-            int src = Integer.parseInt(data[1]);
-            int dst = Integer.parseInt(data[2]);
-            int tm = Integer.parseInt(data[6]);
+        try (BufferedReader br = new BufferedReader(new FileReader(tx_csv))) {
+            br.readLine();
+            while((line = br.readLine()) != null){
+                data = line.split(",");
+                int src = Integer.parseInt(data[1]);
+                int dst = Integer.parseInt(data[2]);
+                int tm = Integer.parseInt(data[6]);
 
-            int bin = tm / 10;
-            srcs.get(bin).add(src);
-            dsts.get(bin).add(dst);
+                int bin = tm / 10;
+                srcs.get(bin).add(src);
+                dsts.get(bin).add(dst);
+            }
         }
 
         System.out.println("Compute Diameter");

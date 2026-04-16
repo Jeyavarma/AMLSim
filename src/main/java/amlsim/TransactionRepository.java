@@ -101,8 +101,7 @@ public class TransactionRepository {
     }
 
     void writeCounterLog(long steps, String logFile){
-        try {
-            BufferedWriter writer = new BufferedWriter(new FileWriter(logFile));
+        try (BufferedWriter writer = new BufferedWriter(new FileWriter(logFile))) {
             writer.write("step,normal,SAR\n");
             for(long i=0; i<steps; i++){
                 int numTx = txCounter.getOrDefault(i, 0);

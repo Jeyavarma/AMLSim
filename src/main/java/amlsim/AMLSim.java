@@ -42,8 +42,6 @@ public class AMLSim extends SimState {
 //    private float sarBalanceRatio = 10.0F; // Multiplier of initial balance for SAR accounts
 
 	private static String simulatorName = null;
-	private ArrayList<String> paramFile = new ArrayList<>();
-	private ArrayList<String> actions = new ArrayList<>();
 	private ArrayList<Account> accounts = new ArrayList<Account>();
 	private BufferedWriter bufWriter;
 	private static long numOfSteps = 1;  // Number of simulation steps
@@ -220,58 +218,57 @@ public class AMLSim extends SimState {
 	
 
 	private void loadAccountFile(String accountFile) throws IOException{
-		BufferedReader reader = new BufferedReader(new FileReader(accountFile));
-		String line = reader.readLine();
-		logger.info("Account CSV header: " + line);
-		Map<String, Integer> columnIndex = getColumnIndices(line);
+		try (BufferedReader reader = new BufferedReader(new FileReader(accountFile))) {
+			String line = reader.readLine();
+			logger.info("Account CSV header: " + line);
+			Map<String, Integer> columnIndex = getColumnIndices(line);
 
-		while((line = reader.readLine()) != null){
-			String[] elements = line.split(",");
-            String accountID = elements[columnIndex.get("ACCOUNT_ID")];
-			boolean isSAR = elements[columnIndex.get("IS_SAR")].toLowerCase().equals("true");
-			float initBalance = Float.parseFloat(elements[columnIndex.get("INIT_BALANCE")]);
-			String bankID = elements[columnIndex.get("BANK_ID")];
+			while((line = reader.readLine()) != null){
+				String[] elements = line.split(",");
+				String accountID = elements[columnIndex.get("ACCOUNT_ID")];
+				boolean isSAR = elements[columnIndex.get("IS_SAR")].toLowerCase().equals("true");
+				float initBalance = Float.parseFloat(elements[columnIndex.get("INIT_BALANCE")]);
+				String bankID = elements[columnIndex.get("BANK_ID")];
 
 
-			Account account;
-			if (isSAR) {
-				account = new SARAccount(accountID, normalTxInterval, initBalance, bankID,
-						getRandom());
-			} else {
-				account = new Account(accountID, normalTxInterval, initBalance, bankID,
-						getRandom());
+				Account account;
+				if (isSAR) {
+					account = new SARAccount(accountID, normalTxInterval, initBalance, bankID,
+							getRandom());
+				} else {
+					account = new Account(accountID, normalTxInterval, initBalance, bankID,
+							getRandom());
+				}
+
+				int index = this.getAccounts().size();
+				account.setBranch(this.branches.get(index % this.numBranches));
+				this.getAccounts().add(account);
+				this.idMap.put(accountID, index);
+				this.schedule.scheduleRepeating(account);
 			}
-
-			int index = this.getAccounts().size();
-			account.setBranch(this.branches.get(index % this.numBranches));
-			this.getAccounts().add(account);
-			this.idMap.put(accountID, index);
-			this.schedule.scheduleRepeating(account);
+			int numAccounts = idMap.size();
+			logger.info("Number of total accounts: " + numAccounts);
+			diameter = new Diameter(numAccounts);
 		}
-		int numAccounts = idMap.size();
-		logger.info("Number of total accounts: " + numAccounts);
-		diameter = new Diameter(numAccounts);
-
-		reader.close();
 	}
 
 	private void loadTransactionFile(String transactionFile) throws IOException{
-		BufferedReader reader = new BufferedReader(new FileReader(transactionFile));
-		String line = reader.readLine();
-		Map<String, Integer> columnIndex = getColumnIndices(line);
-		while((line = reader.readLine()) != null){
-			String[] elements = line.split(",");
-            String srcID = elements[columnIndex.get("src")];
-            String dstID = elements[columnIndex.get("dst")];
+		try (BufferedReader reader = new BufferedReader(new FileReader(transactionFile))) {
+			String line = reader.readLine();
+			Map<String, Integer> columnIndex = getColumnIndices(line);
+			while((line = reader.readLine()) != null){
+				String[] elements = line.split(",");
+				String srcID = elements[columnIndex.get("src")];
+				String dstID = elements[columnIndex.get("dst")];
 
-            String ttype = elements[columnIndex.get("ttype")];
+				String ttype = elements[columnIndex.get("ttype")];
 
-			Account src = getAccountFromID(srcID);
-			Account dst = getAccountFromID(dstID);
-			src.addBeneAcct(dst);
-			src.addTxType(dst, ttype);
+				Account src = getAccountFromID(srcID);
+				Account dst = getAccountFromID(dstID);
+				src.addBeneAcct(dst);
+				src.addTxType(dst, ttype);
+			}
 		}
-		reader.close();
 	}
 
 	private void loadNormalModelsFile(String filename) throws IOException {
@@ -330,57 +327,57 @@ public class AMLSim extends SimState {
 	private void loadAlertMemberFile(String alertFile) throws IOException{
 		logger.info("Load alert member list from:" + alertFile);
 
-		BufferedReader reader = new BufferedReader(new FileReader(alertFile));
-		String line = reader.readLine();
-		Map<String, Integer> columnIndex = getColumnIndices(line);
-		Map<Long, Integer> scheduleModels = new HashMap<>();
-		while((line = reader.readLine()) != null){
-			String[] elements = line.split(",");
-			long alertID = Long.parseLong(elements[columnIndex.get("alertID")]);
-            String accountID = elements[columnIndex.get("accountID")];
-			boolean isMain = elements[columnIndex.get("isMain")].toLowerCase().equals("true");
-			boolean isSAR = elements[columnIndex.get("isSAR")].toLowerCase().equals("true");
-			int modelID = Integer.parseInt(elements[columnIndex.get("modelID")]);
-			double minAmount = Double.parseDouble(elements[columnIndex.get("minAmount")]);
-		    double maxAmount = Double.parseDouble(elements[columnIndex.get("maxAmount")]);
-			int startStep = Integer.parseInt(elements[columnIndex.get("startStep")]);
-			int endStep = Integer.parseInt(elements[columnIndex.get("endStep")]);
-			int scheduleID = Integer.parseInt(elements[columnIndex.get("scheduleID")]);
+		try (BufferedReader reader = new BufferedReader(new FileReader(alertFile))) {
+			String line = reader.readLine();
+			Map<String, Integer> columnIndex = getColumnIndices(line);
+			Map<Long, Integer> scheduleModels = new HashMap<>();
+			while((line = reader.readLine()) != null){
+				String[] elements = line.split(",");
+				long alertID = Long.parseLong(elements[columnIndex.get("alertID")]);
+				String accountID = elements[columnIndex.get("accountID")];
+				boolean isMain = elements[columnIndex.get("isMain")].toLowerCase().equals("true");
+				boolean isSAR = elements[columnIndex.get("isSAR")].toLowerCase().equals("true");
+				int modelID = Integer.parseInt(elements[columnIndex.get("modelID")]);
+				double minAmount = Double.parseDouble(elements[columnIndex.get("minAmount")]);
+				double maxAmount = Double.parseDouble(elements[columnIndex.get("maxAmount")]);
+				int startStep = Integer.parseInt(elements[columnIndex.get("startStep")]);
+				int endStep = Integer.parseInt(elements[columnIndex.get("endStep")]);
+				int scheduleID = Integer.parseInt(elements[columnIndex.get("scheduleID")]);
 
-			if(minAmount > maxAmount){
-				throw new IllegalArgumentException(String.format("minAmount %f is larger than maxAmount %f", minAmount, maxAmount));
-			}
-			if(startStep > endStep){
-				throw new IllegalArgumentException(String.format("startStep %d is larger than endStep %d", startStep, endStep));
-			}
+				if(minAmount > maxAmount){
+					throw new IllegalArgumentException(String.format("minAmount %f is larger than maxAmount %f", minAmount, maxAmount));
+				}
+				if(startStep > endStep){
+					throw new IllegalArgumentException(String.format("startStep %d is larger than endStep %d", startStep, endStep));
+				}
 
-			Alert alert;
-			if(alerts.containsKey(alertID)){  // Get an AML typology object and update the minimum/maximum amount
-				alert = alerts.get(alertID);
-				AMLTypology model = alert.getModel();
-				model.updateMinAmount(minAmount);
-				model.updateMaxAmount(maxAmount);
-				model.updateStartStep(startStep);
-				model.updateEndStep(endStep);
+				Alert alert;
+				if(alerts.containsKey(alertID)){  // Get an AML typology object and update the minimum/maximum amount
+					alert = alerts.get(alertID);
+					AMLTypology model = alert.getModel();
+					model.updateMinAmount(minAmount);
+					model.updateMaxAmount(maxAmount);
+					model.updateStartStep(startStep);
+					model.updateEndStep(endStep);
 
-			}else{  // Create a new AML typology object
-				AMLTypology model = AMLTypology.createTypology(modelID, minAmount, maxAmount, startStep, endStep);
-				alert = new Alert(alertID, model, this);
-				alerts.put(alertID, alert);
+				}else{  // Create a new AML typology object
+					AMLTypology model = AMLTypology.createTypology(modelID, minAmount, maxAmount, startStep, endStep);
+					alert = new Alert(alertID, model, this);
+					alerts.put(alertID, alert);
+				}
+				Account account = getAccountFromID(accountID);
+				alert.addMember(account);
+				if(isMain){
+					alert.setMainAccount(account);
+				}
+				account.setSAR(isSAR);
+				scheduleModels.put(alertID, scheduleID);
 			}
-			Account account = getAccountFromID(accountID);
-			alert.addMember(account);
-			if(isMain){
-				alert.setMainAccount(account);
+			for(long alertID : scheduleModels.keySet()){
+				int modelID = scheduleModels.get(alertID);
+				alerts.get(alertID).getModel().setParameters(modelID);
 			}
-			account.setSAR(isSAR);
-			scheduleModels.put(alertID, scheduleID);
 		}
-		for(long alertID : scheduleModels.keySet()){
-			int modelID = scheduleModels.get(alertID);
-			alerts.get(alertID).getModel().setParameters(modelID);
-		}
-		reader.close();
 	}
 
 	/**
